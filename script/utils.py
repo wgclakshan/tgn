@@ -67,7 +67,8 @@ def load_word_vectors(glove_file_path):
         glove2word2vec(glove_file_path, 'glove.word2vec.txt')
 
     model = KeyedVectors.load_word2vec_format('glove.word2vec.txt')
-    words = list(model.vocab.keys())
+    #words = list(model.vocab.keys()) # <-- OLD LINE  This one’s a version compatibility issue between your code and Gensim ≥4.0.
+    words = list(model.key_to_index.keys())
     dim = len(model[words[0]])
     word_vectors = [np.zeros([2, dim])] + [model[word].reshape(1, -1) for word in words]
     word_vectors = np.concatenate(word_vectors, axis=0)
@@ -114,12 +115,13 @@ def extract_visual_features(frames_path: str, features_path: str):
     transform_ = transforms.Compose([transforms.ToTensor(), 
                                      transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])])
     cnn_encoder = VGG16()
-    device = 'cuda:0'
+    device = 'cpu'
+    #device = 'cuda:0'
     cnn_encoder.to(device)
     
     for file in files:
         print('Extracting features of %s' % file)
-        frames = np.load(os.path.join(preprocessed_visual_data_path, file))
+        frames = np.load(os.path.join(frames_path, file))
         frames_tensor = torch.cat([transform_(frame).unsqueeze(dim=0) for frame in frames], dim=0)
         features = cnn_encoder(frames_tensor.to(device))
         out_file = os.path.join(features_path, file.replace('.npy', '_features.pt'))
@@ -230,12 +232,12 @@ def compute_overlap(start_a: float, end_a: float, start_b: float, end_b: float):
 
 if __name__ == '__main__':
     args = docopt(__doc__)
-    if args['process-visual-data-tacos']:
+    if args['extract-frames-tacos']:
         visual_data_path = args['--visual-data-path']
         processed_visual_data_path = args['--processed-visual-data-path']
         output_frame_size = int(args['--output-frame-size'])
-        process_visual_data_tacos(visual_data_path, processed_visual_data_path, (output_frame_size, output_frame_size))
+        extract_frames_tacos(visual_data_path, processed_visual_data_path, (output_frame_size, output_frame_size))
     elif args['extract-features']:
-        extract_features(args['--preprocessed-visual-data-path'], args['--features-path'])
+        extract_visual_features(args['--frames-path'], args['--features-path'])
     elif args['find-K']:
         find_K(args['--textual-data-path'])

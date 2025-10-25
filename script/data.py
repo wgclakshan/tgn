@@ -69,7 +69,7 @@ class TACoS(torch.utils.data.Dataset):
         self.test_captions = [self.captions[idx] for idx in self.test_indices]
         
         self.train_indices = index_array[val_size+test_size:]
-        self.test_captions = [self.captions[idx] for idx in self.train_indices]
+        self.train_captions = [self.captions[idx] for idx in self.train_indices]
         
         visual_feature, _, _ = self[0]
         self.visual_feature_size = visual_feature.shape[1]
